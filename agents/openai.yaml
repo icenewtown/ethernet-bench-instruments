@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ethernet Bench Instruments"
+  short_description: "Verify scopes, DMMs, and supplies over Ethernet"
+  default_prompt: "Use $ethernet-bench-instruments to identify my bench instruments and collect the requested readings."
