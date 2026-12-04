@@ -1,25 +1,28 @@
 ---
 name: ethernet-bench-instruments
-description: Connect and troubleshoot Ethernet-enabled benchtop power supplies and oscilloscopes using SCPI over TCP. Use for direct LAN connections, changing instrument addresses, identity checks, read-only power-supply verification, and waveform or screenshot capture, especially with the Keysight E36312A and Rohde & Schwarz RTC1002.
+description: >-
+  Connect, identify, and troubleshoot Ethernet bench oscilloscopes, digital
+  multimeters (DMMs), and programmable DC power supplies. Use for SCPI or VISA
+  setup, direct LAN connections, address changes, instrument timeouts, supply
+  readback, DMM measurements, and scope waveform or screenshot capture.
 ---
 
 # Ethernet Bench Instruments
 
-## Establish the connection
+## Connect and identify
 
-1. Identify each instrument and check the wired link and current IPv4 configuration. Use the address shown on the front panel or a known hostname. If a previously working power-supply address stops responding after reconnection, resolve its configured hostname again.
-2. Confirm the model's SCPI transport, port, and command terminator in the instrument manual. For the E36312A and RTC1002 setup described in [README.md](README.md), use raw TCP port 5025 and terminate ASCII commands with LF.
-3. Check each instrument independently. Connect to the configured endpoint, send `*IDN?`, and compare the response with the expected make and model. If it fails, report the first failing step: wired link, address resolution or subnet, TCP connection, or SCPI response. Confirm the instrument identity before proceeding.
+1. Establish the exact model, installed interfaces, endpoint, and requested operation. Use the instrument panel or current bench record for addressing. Re-resolve the configured hostname if an old address fails after reconnection.
+2. From a host on the bench network, verify the wired link and IPv4 settings. Open the [instrument family reference](references/instrument-families.md) for the vendor documentation. Select the transport, resource string or port, terminator, and command language supported by the actual unit.
+3. Verify identity before sending model-specific commands. For a raw TCP SCPI socket with LF termination, run `python scripts/scpi_identify.py <host> --port <port>` from the skill directory. The helper sends only `*IDN?`. For a VISA instrument resource, use a VISA client and the documented resource string. If a check fails, identify the failing stage: link, addressing, transport, response, or identity mismatch. If the execution host lacks bench LAN access, identify the check to run on the bench computer.
 
-## Read back the supply
+## Operate the instrument
 
-1. Start with read-only queries. On the E36312A, read output states with `OUTP? (@1:3)`. For channel 2, read the set voltage and current limit with `VOLT? (@2)` and `CURR? (@2)`, and the measured output with `MEAS:VOLT? (@2)` and `MEAS:CURR? (@2)`.
-2. Report setpoints, source-side measurements, and measurements taken at the board as distinct values. Follow the user's test plan for any output or protection changes.
+| Task | Procedure |
+| --- | --- |
+| Power supply | Start by querying output state, setpoints, current limits, and measured voltage/current for the requested channels. Record supply readbacks and board measurements separately. Verify the requested channel, wiring, and limits before a test-plan change to output or protection. |
+| DMM | Confirm the function, terminals, and range before acquiring. For an existing reading, use the documented fetch or buffer command when supported. For a new reading, check whether the command changes function or starts a trigger. Record units, range, and trigger or aperture settings when relevant. |
+| Oscilloscope | Confirm probe locations and reference points at the bench. Record probe attenuation, coupling, timebase, trigger, and acquisition state. Use the model's documented waveform and screenshot commands. For a definite-length binary block, read the header and declared payload length, then handle the documented terminator. Save the raw waveform with its scaling metadata, timestamp, and any screenshot. Mark frozen captures and invalid readings. |
 
-## Capture scope data
+## Report results
 
-1. Confirm the probe locations and reference points with the person at the bench. Record each channel's probe factor and coupling, along with the timebase, trigger, and acquisition state.
-2. Use the documented commands for the instrument and firmware. Read waveform and screenshot responses according to their transfer format. For a definite-length binary block, read the header and the declared number of payload bytes, then handle any terminator specified by the manual.
-3. Save the raw waveform and any screenshot with the acquisition timestamp and settings. Label the record as live or frozen. Flag invalid measurement values and evaluate frequency, polarity, or dead time only when the relevant capture and acceptance criteria are available.
-
-Report the actual query responses or capture results, where failures occurred, and which bench conditions still need confirmation.
+Record model, endpoint and transport, timestamp with time zone, command or operation, result, and evidence files. Mark unverified wiring, measurements or timing values that were unavailable, and where any failure occurred. For PWM frequency, polarity, or dead-time checks, use a valid capture and the test plan's acceptance criteria.
